@@ -1,77 +1,93 @@
-# SideStore-Fix-V3
+# SideStore sign-in errors in LiveContainer
 
-Esperimento indipendente per LiveContainer **3.8.16** con SideStore **0.7.0-20261206.542+pr15v3**. Integra la [proposta n. 15 di SideSign](https://github.com/SideStore/SideSign/pull/15) di yololippy e aggiunge un confronto tra la configurazione Anisette salvata e la risposta corrente del server.
+[**Guida in italiano**](README.it.md) · [**Download the project ZIP**](https://github.com/SIVOEST/SideStore-Fix-V3/archive/refs/heads/main.zip) · [Build the IPA](#build-the-ipa) · [Check the Anisette cache](#check-the-anisette-cache)
 
-Qui trovi il [modello per GitHub Actions](SideStore-V3-PR15.yml) e un [verificatore offline](verifica.py). Il modello rimane nella cartella principale. Per compilare la tua copia segui la [guida alla compilazione](#compilare-in-un-repository-privato). Il repository contiene solo file di testo.
+If SideStore shows **Failed to Sign In** during Apple ID login on iPhone, find your error below (`-20970`, `-29004` or `-22410`). **SideStore-Fix-V3** is an independent test build of LiveContainer 3.8.16 with SideStore 0.7.0. It combines [SideSign PR #15](https://github.com/SideStore/SideSign/pull/15) with an Anisette configuration check you can run without signing in to Apple.
 
-> **Build sperimentale.** La prova riguarda un solo iPhone con iOS 27.2. L'accesso è riuscito dopo diverse modifiche. Non è stato possibile attribuire il risultato alla sola PR 15. Gli errori `-20970`, `-29004` e `-22410` possono ripresentarsi.
+**The public ZIP contains the build instructions, workflow and offline checker.** Run the workflow in a private GitHub repository to build the IPA, then sign it for your device.
 
-## Esito della prova su iPhone
+**In italiano** · Se l'accesso a SideStore fallisce in LiveContainer, [trova il tuo errore e segui la guida per iPhone](README.it.md).
 
-| Verifica | Esito |
+## Which error do you see?
+
+| Code and message | What to check first |
 | --- | --- |
-| Integrità del pacchetto V3 | Il digest SHA-256 dell'IPA corrisponde al valore nell'archivio. I cinque file della PR 15 e i due della diagnosi corrispondono alle modifiche previste. |
-| Accesso a SideStore | Riuscito sul dispositivo di prova. |
-| **My Apps → LiveContainer → Refresh** | Operazione manuale completata senza errori visibili. |
-| Riapertura di LiveContainer | L'app si è riaperta senza avvisi. |
-| Estensione della scadenza | Non misurata. Il contatore indicava già sette giorni prima della prova. |
-| Rinnovo automatico in background | Non verificato. |
+| `-20970` · “Your account information was entered incorrectly.” | Check the Apple Account address for typos. [SideStore issue #1861](https://github.com/SideStore/SideStore/issues/1861) describes the same symptom. PR #15 targets this particular error. The message alone cannot establish the cause. |
+| `-29004` · “This action could not be completed due to possible environment mismatch.” | If you already have V3, [compare the saved Anisette configuration](#check-the-anisette-cache) before changing any settings. A difference does not prove why sign-in failed. |
+| `-22410` · “This action could not be completed. Try again.” | Record whether it appeared before or after a verification prompt. If it persists, [report the symptom](#report-a-problem) without posting account details. No specific fix for this code has been verified here. |
 
-Le build `+test20970` e `+diag2` sono prove precedenti. Per ripetere il test, usa il workflow V3 e controlla il suffisso di SideStore dopo l'installazione.
+**Already signed in?** Keep your working configuration and [test manual refresh](#test-manual-refresh). You can skip the build and sign-in steps.
 
-## Controllo su iPhone
+**What worked in one test.** On one iPhone running iOS 27.2, sign-in eventually succeeded after several changes. Manual refresh finished and LiveContainer reopened without a warning. The test did not isolate the effect of PR #15. All three messages can recur.
 
-1. Apri SideStore da LiveContainer. In fondo alla schermata cerca **+pr15v3**. Il numero 3.8.16 identifica solo LiveContainer.
-2. Se l'accesso funziona, lascia invariati account, configurazione e abbinamento. Non serve uscire o azzerare i dati per provare il rinnovo.
-3. Collegati al Wi-Fi e mantieni attivo il tunnel locale già funzionante. In **My Apps**, tieni premuto **LiveContainer** e scegli **Refresh** una volta. Se compare una richiesta di revoca dei certificati, annulla e controlla quali altre app usano il certificato.
-4. Verifica l'esito dell'operazione. Riapri LiveContainer e controlla che SideStore sia ancora accessibile. Se il contatore indicava già **7 DAYS**, il numero da solo non prova che sia avvenuto un nuovo rinnovo. Controlla l'orario di scadenza del profilo prima e dopo, se disponibile.
-5. Se usi la modalità senza JIT e manca il certificato, consulta la [guida di LiveContainer](https://github.com/LiveContainer/livecontainer.github.io/blob/main/docs/installation/lc_sidestore.md), alla voce **Import Certificate from SideStore**.
+## Check the Anisette cache
 
-[LocalDevVPN è stata rimossa dall'App Store](https://github.com/jkcoxson/LocalDevVPN/blob/main/README.md). Se manca un tunnel funzionante, questa build include **Export WireGuard Config**. La [procedura della comunità](https://github.com/SideStore/SideStore/issues/1838) descrive l'uso del profilo locale con [WireGuard](https://apps.apple.com/it/app/wireguard/id1441195209). Conserva il profilo sul dispositivo. Evita di cambiare VPN durante una prova riuscita.
+1. Open SideStore inside LiveContainer. Look for **`+pr15v3`** at the bottom of the screen. LiveContainer's version alone cannot identify the embedded SideStore build. The `+test20970` and `+diag2` suffixes indicate older test builds. If you have the standard version, the following panel may be absent.
+2. Open **Settings → User Customizations → Anisette Client Configuration**. The next screen is **Client Config**. Scroll to the top, above **Interactive / Raw JSON**.
+3. In **Diagnosi V2**, tap **Verifica cache**. V3 keeps the Italian labels and the V2 panel name. The check compares up to nine saved fields with a fresh response from the selected HTTPS server. It makes no Apple sign-in attempt and saves no changes. On-Device Anisette suspends the remote check.
 
-## Leggere la diagnosi
-
-Apri **Client Config** nelle impostazioni di SideStore e scorri fino in cima. Il pannello **Diagnosi V2** si trova sopra **Interactive / Raw JSON**. Tocca **Verifica cache**. La V3 conserva il nome del pannello V2. Il controllo interroga il server HTTPS scelto e confronta fino a nove campi. Non effettua un accesso Apple e non applica le differenze. In modalità sul dispositivo il controllo remoto è sospeso.
-
-| Indicatore | Cosa conta |
+| Result | Meaning |
 | --- | --- |
-| R | Campi che resterebbero dalla cache precedente anche se assenti nella nuova risposta |
-| C | Valori nuovi che la vecchia logica di unione nasconderebbe |
-| D | Differenze tra i dati salvati e la risposta attuale |
-| E | Differenze di D dovute a campi presenti solo in locale |
-| A | Differenze che coincidono con il risultato della vecchia logica di unione |
+| `V2 · R0 C0 D0 E0 A0` | Saved fields match the server response. If sign-in still fails, the comparison has found nothing to replace. |
+| `V2 · R0 C0 D1 E1 A0` | One field exists only on the device. It may be intentional. The counters do not identify it. |
+| `INCOMPLETA`, `HTTP` or `VERIFICA DA RIPETERE` | There is no usable comparison. Check the selected server and connection before trying the check again. |
 
-`R0 C0 D1 E1 A0` indica un campo solo locale. Il conteggio non dice quale sia e non dimostra un errore. Con tutti zeri i dati confrontati coincidono, ma l'accesso può comunque fallire.
+**D** counts all differences. **E** counts local-only fields and **A** counts differences matching the old cache merge. Both are included in D and can overlap. **R** and **C** simulate the old merge and count stale fields and hidden new values respectively.
 
-**Save as Overrides** compare solo se la risposta valida è diversa dai dati salvati. Confermando **Sostituisci**, applichi i valori ricevuti dal server. I campi personalizzati assenti sul server e le modifiche non salvate possono andare persi. Usa **Copia esito** per condividere i soli contatori. Tieni privati indirizzo Apple, password, codici, identificativi del telefono, file di abbinamento, profili, certificati, configurazioni e log completi.
+**Save as Overrides** appears only when a valid response differs from the saved configuration. Confirming **Sostituisci** replaces the saved values and can discard local-only fields and unsaved edits. If you're unsure, choose **Annulla**. The check itself is enough to read the counters.
 
-## Compilare in un repository privato
+## Build the IPA
 
-1. Leggi il file [SideStore-V3-PR15.yml](SideStore-V3-PR15.yml) e i riferimenti alle dipendenze. Copialo nel percorso `.github/workflows/SideStore-V3-PR15.yml` di un tuo repository privato. Non aggiungere segreti personali.
-2. Verifica di avere accesso al runner `xcode-27` con Xcode 27.2 in `/Applications/Xcode_27.2.app`. Servono anche Homebrew e accesso alle dipendenze esterne. Controlla i minuti macOS e gli eventuali costi del piano. In assenza di un runner compatibile il lavoro può restare in coda.
-3. In **Actions → SideStore V3 PR15 → Run workflow** seleziona il ramo che contiene il file. Il workflow parte manualmente. Esegue test Swift con dati fittizi, compila e verifica la struttura del pacchetto.
-4. A esecuzione riuscita, apri **Summary → Artifacts**. L'archivio di prova ha una conservazione prevista di tre giorni. Include l'IPA, il suo SHA-256, le revisioni, due patch e i test della diagnosi. Mantieni l'archivio privato. Prima di cambiare la visibilità del repository verifica anche le esecuzioni precedenti. GitHub rende visibili [cronologia e log di Actions](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility) e consente agli utenti autenticati con accesso in lettura di [scaricare gli artefatti disponibili](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts).
-5. Per un controllo facoltativo su un computer con Python 3, scarica [verifica.py](verifica.py) da questo repository. Salvalo accanto allo ZIP di Actions ancora compresso e, da quella cartella, esegui il comando seguente.
+**Requirements** · A private GitHub repository with Actions enabled, access to the `xcode-27` runner with Xcode 27.2 at `/Applications/Xcode_27.2.app`, Homebrew and network access to the dependencies. Check runner availability and macOS minutes or charges before starting.
+
+1. Open [SideStore-V3-PR15.yml](SideStore-V3-PR15.yml), review it and copy the raw file contents. The template sits at the root of this public repository, so the **Run workflow** button belongs in your own copy.
+2. [Create a private repository](https://github.com/new?visibility=private) with a README or use one you control. On the default branch, choose **Add file → Create new file**. Enter the full path below, paste the YAML and select **Commit changes**. The workflow needs no personal credentials, signing files or pairing files.
+
+   ```text
+   .github/workflows/SideStore-V3-PR15.yml
+   ```
+
+3. Open **Actions → SideStore V3 PR15 → Run workflow**. On iPhone, look under **More** for **Actions**. Select the default branch and confirm. If you cannot see the button, check the file path, branch and Actions permissions. If the run stays queued, check the runner label.
+4. Open the successful run's **Summary → Artifacts**. Tap the number under **Artifacts** and download **LiveContainer-SideStore-V3-PR15** within three days. Keep this archive private. It contains the IPA, a SHA-256 checksum, the revision list, two patches and a Swift test file.
+5. On iPhone, tap the downloaded Actions ZIP in **Files** to extract `LiveContainer+SideStore-V3-PR15.ipa`. If you only see Markdown, YAML and Python files, you opened the project ZIP. Return to step 4.
+
+### Optional offline check
+
+Keep the original Actions ZIP intact. Save [verifica.py](verifica.py) beside it and run this command on a computer with Python 3.
 
 ```sh
 python3 verifica.py LiveContainer-SideStore-V3-PR15.zip
 ```
 
-Il controllo legge l'archivio localmente. Il digest interno segnala incoerenze tra file dello stesso pacchetto. Per verificare la provenienza usa anche il riepilogo di una tua esecuzione fidata. Un archivio coerente non certifica la sicurezza del codice, la firma sul dispositivo o l'accesso Apple.
+Look for **OK · V3 PR15** and compare the IPA digest with your own trusted run summary. The script checks internal consistency, versions and markers. It cannot verify the publisher, the device signature or Apple sign-in. The workflow's Swift tests use simulated data.
 
-## Segnalare un problema
+Before making a private copy public, check the [Actions history and logs](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility) and [downloadable artifacts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts).
 
-Indica il suffisso di SideStore, la versione di LiveContainer, l'operazione tentata e l'eventuale codice di errore. Per la diagnosi della cache bastano i cinque contatori. Evita di condividere schermate del login o file esportati dal telefono.
+## Install on iPhone
 
-## Revisioni e crediti
+Back up any existing LiveContainer data before replacing an installation. Follow the [LiveContainer + SideStore installation guide](https://livecontainer.github.io/docs/installation/lc_sidestore) with a signing tool that accepts a local IPA. Select the file you built in step 5. The guide's Stable and Nightly downloads are separate builds.
 
-| Componente | Revisione |
+After installation, open the embedded SideStore and check for **`+pr15v3`**. Keep an existing working local tunnel. If you need one, look for **Export WireGuard Config** in SideStore and follow the [WireGuard setup](https://docs.sidestore.io/docs/installation/prerequisites) and [EMProxy instructions](https://docs.sidestore.io/docs/installation/install.html). Keep the VPN profile on your device. LocalDevVPN was [removed from the App Store](https://github.com/jkcoxson/LocalDevVPN/blob/main/README.md).
+
+## Test manual refresh
+
+1. With Wi-Fi and the working tunnel active, open **My Apps**, press and hold **LiveContainer**, then choose **Refresh** once. If asked to revoke a certificate, first check which other apps depend on it.
+2. Reopen LiveContainer and check that SideStore opens. If JIT-less mode needs a certificate, see **Import Certificate from SideStore** in the [LiveContainer guide](https://livecontainer.github.io/docs/installation/lc_sidestore).
+3. Compare the profile's expiration time before and after if available. The test device already showed **7 DAYS**, so the exact extension and automatic background refresh remain unverified.
+
+## Report a problem
+
+[Open an issue](https://github.com/SIVOEST/SideStore-Fix-V3/issues/new) with the app versions, build suffix, failing step, error code and whether a verification prompt appeared. **Copia esito** copies the diagnostic result. Share only the counters. Keep email addresses, passwords, codes, device IDs, profiles, certificates, pairing files, exported configurations, screenshots of sign-in and full logs private.
+
+## Credits and revisions
+
+| Component | Revision |
 | --- | --- |
 | [LiveContainer](https://github.com/LiveContainer/LiveContainer) | [8db9124](https://github.com/LiveContainer/LiveContainer/commit/8db91242de6e8aba139bbb97dcd897dc7ea6294b) |
-| [SideStore integrato](https://github.com/LiveContainer/SideStore) | [6c257ac](https://github.com/LiveContainer/SideStore/commit/6c257acf15ef95a47759aaf4ff73819d5305d03a) |
+| [Embedded SideStore](https://github.com/LiveContainer/SideStore) | [6c257ac](https://github.com/LiveContainer/SideStore/commit/6c257acf15ef95a47759aaf4ff73819d5305d03a) |
 | [SideSign](https://github.com/SideStore/SideSign) | [752d1ef](https://github.com/SideStore/SideSign/commit/752d1ef602aa792a432ffa1e71646dc1ecf7363c) → [963bb45](https://github.com/SideStore/SideSign/pull/15/commits/963bb456041407535948aed989185cce8c129073) |
 | [dylibify](https://github.com/LiveContainer/dylibify) | [1.0](https://github.com/LiveContainer/dylibify/releases/tag/1.0) |
 
-Il workflow verifica le revisioni principali. Le dipendenze di compilazione possono cambiare e produrre binari diversi. I rispettivi progetti mantengono le proprie licenze. Prima di ridistribuire una build, verifica le condizioni di tutti i componenti, i relativi avvisi e i sorgenti corrispondenti. Questo progetto non è una release ufficiale di LiveContainer o SideStore.
+SideStore build **0.7.0-20261206.542+pr15v3** includes [yololippy's SideSign PR #15](https://github.com/SideStore/SideSign/pull/15). The workflow checks the main revisions. Other build dependencies can change, so binary output may vary. This project is independent of the official SideStore and LiveContainer releases.
 
-Le revisioni selezionate di [LiveContainer](https://github.com/LiveContainer/LiveContainer/blob/8db91242de6e8aba139bbb97dcd897dc7ea6294b/LICENSE) e del [fork di SideStore](https://github.com/LiveContainer/SideStore/blob/6c257acf15ef95a47759aaf4ff73819d5305d03a/LICENSE) includono la GNU AGPL v3. Il [README di SideSign](https://github.com/SideStore/SideSign/blob/963bb456041407535948aed989185cce8c129073/README.md#license) indica la GNU GPL v3. Questi riferimenti riguardano i componenti originali.
+The selected revisions of [LiveContainer](https://github.com/LiveContainer/LiveContainer/blob/8db91242de6e8aba139bbb97dcd897dc7ea6294b/LICENSE) and the [SideStore fork](https://github.com/LiveContainer/SideStore/blob/6c257acf15ef95a47759aaf4ff73819d5305d03a/LICENSE) include the GNU AGPL v3. The [SideSign README](https://github.com/SideStore/SideSign/blob/963bb456041407535948aed989185cce8c129073/README.md#license) lists GNU GPL v3. Check all component licenses, notices and corresponding source before redistributing any build.
